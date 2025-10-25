@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Morse Translator One-Key — Fullscreen (Oranye Neon)</title>
+<style>
+  :root{
+    --bg:#0f1113;        /* very dark */
+    --panel:#131516;     /* panel dark */
+    --muted:#9aa0a6;
+    --accent:#ff8c00;    /* oranye neon */
+    --accent-2:#ffb84d;
+    --text:#e9ecef;
+    --glass: rgba(255,255,255,0.03);
+    --font: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html,body{height:100%; margin:0;}
+  body{
+    font-family:var(--font);
+    background: linear-gradient(180deg,#0b0c0d,#111214);
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    height:100vh;
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:28px;
+    padding:28px;
+    box-sizing:border-box;
+  }
+
+  /* Left big area */
+  .stage{
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    border-radius:12px;
+    padding:28px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.7);
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .topbar{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .dot{
+    width:16px;height:16px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 18px rgba(255,140,0,0.35);
+  }
+  h1{ font-size:20px; margin:0; letter-spacing:0.6px; }
+  .subtitle{ color:var(--muted); font-size:13px; margin-top:4px; }
+
+  .display{
+    background: rgba(255,255,255,0.02);
+    border-radius:10px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:stretch;
+  }
+  .morse-row{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    align-items:center;
+  }
+  .morse-code{
+    font-family:Consolas, monospace;
+    font-size:36px;
+    letter-spacing:8px;
+    text-align:left;
+    color:var(--accent-2);
+    min-height:56px;
+  }
+  .translated{
+    font-size:28px;
+    color:var(--text);
+    min-height:56px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    background: rgba(255,255,255,0.02);
+    padding:10px 14px;
+    border-radius:9px;
+  }
+  .controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:flex-start;
+  }
+  .btn{
+    background:var(--panel);
+    color:var(--text);
+    padding:10px 14px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.03);
+    cursor:pointer;
+    font-weight:600;
+  }
+  .btn.warn{
+    background: linear-gradient(180deg,var(--accent), var(--accent-2));
+    color:#141414;
+    box-shadow: 0 8px 24px rgba(255,140,0,0.18);
+  }
+  .btn.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.04); }
+
+  .small{ padding:8px 10px; font-size:13px; border-radius:8px; }
+
+  /* Right column */
+  .side{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    align-items:center;
+  }
+  .power-area{
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    border-radius:12px;
+    padding:18px;
+    width:100%;
+    box-shadow: inset 0 -6px 20px rgba(0,0,0,0.45);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:center;
+  }
+  .power-btn{
+    width:160px;height:160px;border-radius:18px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#111214,#161819);
+    border:2px solid rgba(255,255,255,0.04);
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .power-btn:active{ transform:scale(.98) }
+  .power-icon svg{ width:96px; height:96px; filter: drop-shadow(0 12px 24px rgba(255,140,0,0.12)); }
+  .mode-select{
+    width:100%;
+    display:flex;
+    gap:8px;
+    justify-content:center;
+  }
+  select, .mode-btn{
+    background:transparent;
+    color:var(--text);
+    border:1px solid rgba(255,255,255,0.06);
+    padding:10px 12px;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .status{
+    font-size:14px;
+    color:var(--muted);
+  }
+
+  .big-note{ font-size:13px; color:var(--muted); text-align:center; }
+
+  footer{ color:var(--muted); font-size:12px; text-align:center; margin-top:6px; grid-column:1 / -1; }
+
+  /* responsive */
+  @media(max-width:920px){
+    .app{ grid-template-columns: 1fr; padding:18px; height:auto; }
+    .power-btn{ width:120px;height:120px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="stage">
+      <div class="topbar">
+        <div class="brand">
+          <div class="dot"></div>
+          <div>
+            <h1 id="title">Morse Translator One-Key</h1>
+            <div class="subtitle">Tekan <strong>J</strong> — cepat = titik • | tahan = garis − — pilih mode untuk kecepatan</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn small" id="clearBtn">Clear</button>
+          <button class="btn small" id="copyBtn">Copy</button>
+          <button class="btn small ghost" id="soundToggle">Sound: On</button>
+        </div>
+      </div>
+
+      <div class="display">
+        <div class="morse-row">
+          <div style="flex:1">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Kode Morse (sedang diketik)</div>
+            <div id="morseCode" class="morse-code">—</div>
+          </div>
+          <div style="width:320px">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Terjemahan</div>
+            <div id="translation" class="translated"><span class="chip">Hasil akan tampil di sini</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center; justify-content:space-between;">
+          <div class="chip">Auto finalize: <strong id="autoMs">500</strong> ms</div>
+          <div class="chip">Threshold: <strong id="dotMs">220</strong> ms</div>
+          <div style="flex:1"></div>
+          <div class="big-note">Backspace hapus kode / huruf terakhir</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; align-items:center; justify-content:center;">
+        <div style="width:220px; text-align:center">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Petunjuk Cepat</div>
+          <div class="chip">J = titik/garis • −</div>
+          <div style="height:8px"></div>
+          <div class="chip">Auto-finalize setelah idle sesuai mode</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="power-area">
+        <div id="powerBtn" class="power-btn" title="Klik untuk ON / OFF">
+          <div class="power-icon" id="powerIcon">
+            <!-- power SVG -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ff8c00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8.2" opacity="0.12"></circle>
+              <path d="M12 7v6" />
+            </svg>
+          </div>
+        </div>
+
+        <div style="width:100%; text-align:center;">
+          <div style="margin-top:6px; font-weight:700; color:var(--accent)">Mode:</div>
+          <div class="mode-select" style="margin-top:6px;">
+            <select id="modeSelect" title="Pilih mode kecepatan">
+              <option value="700">Normal (0.7s)</option>
+              <option value="500" selected>Medium (0.5s)</option>
+              <option value="300">Veteran (0.3s)</option>
+            </select>
+          </div>
+          <div style="height:8px"></div>
+          <div class="status"><span id="modeState">OFF</span> &nbsp;•&nbsp; <span id="soundState">Sound On</span></div>
+        </div>
+
+        <div style="height:8px"></div>
+        <div style="width:100%; display:flex; gap:8px; justify-content:center;">
+          <button class="btn" id="testBtn">Play Test</button>
+        </div>
+      </div>
+
+      <div style="text-align:center; color:var(--muted); font-size:13px; max-width:320px;">
+        Full-screen demo — tekan J saat ON. Siap untuk di-upload ke GitHub Pages.
+      </div>
+    </div>
+
+    <footer>Made by your brader — Morse One-Key (oranye neon)</footer>
+  </div>
+
+<script>
+// Config & state
+const KEY = 'j';
+let dotDashThreshold = 220; // ms for dot vs dash
+let autoFinalizeMs = 500;
+const maxBeepMs = 900;
+
+const MORSE = {
+  ".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H",
+  "..":"I",".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P",
+  "--.-":"Q",".-.":"R","...":"S","-":"T","..-":"U","...-":"V",".--":"W","-..-":"X",
+  "-.--":"Y","--..":"Z",
+  "-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5",
+  "-....":"6","--...":"7","---..":"8","----.":"9"
+};
+
+let currentCode = "";
+let outputText = "";
+let lastLetter = "";
+let keyDownTime = 0;
+let keyIsDown = false;
+let finalizeTimer = null;
+let audioEnabled = true;
+let audioCtx = null;
+let oscillator = null;
+let gainNode = null;
+let activeMode = false;
+
+// Elements
+const morseCodeEl = document.getElementById('morseCode');
+const translationEl = document.getElementById('translation');
+const lastLetterEl = document.getElementById('lastLetter');
+const autoMsEl = document.getElementById('autoMs');
+const dotMsEl = document.getElementById('dotMs');
+const powerBtn = document.getElementById('powerBtn');
+const powerIcon = document.getElementById('powerIcon');
+const modeSelect = document.getElementById('modeSelect');
+const modeState = document.getElementById('modeState');
+const soundState = document.getElementById('soundState');
+const soundToggle = document.getElementById('soundToggle');
+const clearBtn = document.getElementById('clearBtn');
+const copyBtn = document.getElementById('copyBtn');
+const testBtn = document.getElementById('testBtn');
+
+// Show config
+autoMsEl.textContent = autoFinalizeMs;
+dotMsEl.textContent = dotDashThreshold;
+
+// Audio setup
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.0;
+    gainNode.connect(audioCtx.destination);
+  }
+}
+function startTone(){
+  if(!audioEnabled || !activeMode) return;
+  ensureAudio();
+  if(oscillator) return;
+  oscillator = audioCtx.createOscillator();
+  oscillator.type = 'sine';
+  oscillator.frequency.value = 700;
+  oscillator.connect(gainNode);
+  gainNode.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + 0.01);
+  oscillator.start();
+}
+function stopTone(){
+  if(!oscillator) return;
+  gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.03);
+  setTimeout(()=> {
+    try{ oscillator.stop(); }catch(e){}
+    oscillator.disconnect();
+    oscillator = null;
+  },50);
+}
+
+// UI update
+function updateUI(){
+  morseCodeEl.textContent = currentCode.replace(/\./g,'·').replace(/-/g,'−') || '—';
+  translationEl.innerHTML = "";
+  if(outputText.length === 0){
+    translationEl.innerHTML = '<span class="chip">Hasil akan tampil di sini</span>';
+  } else {
+    for(let ch of outputText){
+      const sp = document.createElement('span');
+      sp.className = 'chip';
+      sp.textContent = ch;
+      translationEl.appendChild(sp);
+    }
+  }
+  lastLetterEl && (lastLetterEl.textContent = lastLetter || '-');
+  autoMsEl.textContent = autoFinalizeMs;
+  dotMsEl.textContent = dotDashThreshold;
+  modeState.textContent = activeMode ? 'ON' : 'OFF';
+  soundState.textContent = audioEnabled ? 'Sound On' : 'Sound Off';
+
+  // power icon glow
+  const svg = powerIcon.querySelector('svg');
+  if(activeMode){
+    svg.style.filter = "drop-shadow(0 18px 36px rgba(255,140,0,0.18))";
+    powerBtn.style.boxShadow = "0 12px 36px rgba(255,140,0,0.12)";
+  } else {
+    svg.style.filter = "grayscale(1) opacity(0.6)";
+    powerBtn.style.boxShadow = "0 6px 18px rgba(0,0,0,0.4)";
+  }
+}
+
+// finalize letter
+function finalizeLetter(){
+  if(currentCode.length === 0) return;
+  const letter = MORSE[currentCode] || '?';
+  outputText += letter;
+  lastLetter = letter;
+  currentCode = "";
+  updateUI();
+  // small indicator flash
+  if(letter === '?'){
+    flashPower(250);
+  } else {
+    flashPower(150);
+  }
+}
+
+// clear & copy
+function clearAll(){
+  currentCode = "";
+  outputText = "";
+  lastLetter = "";
+  updateUI();
+}
+function copyText(){
+  if(!navigator.clipboard) return;
+  navigator.clipboard.writeText(outputText).then(()=> {
+    // brief feedback
+    flashPower(200);
+  });
+}
+
+// backspace
+function backspaceAction(){
+  if(currentCode.length > 0){
+    currentCode = "";
+  } else if(outputText.length > 0){
+    outputText = outputText.slice(0, -1);
+  }
+  updateUI();
+}
+
+// key events
+window.addEventListener('keydown', (e)=>{
+  if(e.repeat) return;
+  if(!activeMode) return;
+  if(e.key === 'Backspace'){
+    e.preventDefault();
+    backspaceAction();
+    return;
+  }
+  if(e.key.toLowerCase() !== KEY) return;
+  keyIsDown = true;
+  keyDownTime = performance.now();
+  startTone();
+  if(finalizeTimer){ clearTimeout(finalizeTimer); finalizeTimer = null; }
+});
+
+// keyup
+window.addEventListener('keyup', (e)=>{
+  if(!activeMode) return;
+  if(e.key.toLowerCase() !== KEY) return;
+  keyIsDown = false;
+  const now = performance.now();
+  const dur = Math.min(now - keyDownTime, maxBeepMs);
+  stopTone();
+  const sym = (dur <= dotDashThreshold) ? '.' : '-';
+  currentCode += sym;
+  updateUI();
+  if(finalizeTimer) clearTimeout(finalizeTimer);
+  finalizeTimer = setTimeout(()=>{ finalizeLetter(); finalizeTimer = null; }, autoFinalizeMs);
+});
+
+// power toggle
+powerBtn.addEventListener('click', ()=>{
+  activeMode = !activeMode;
+  if(!activeMode){ if(finalizeTimer){ clearTimeout(finalizeTimer); finalizeTimer = null; } keyIsDown=false; stopTone(); }
+  updateUI();
+});
+
+// mode select
+modeSelect.addEventListener('change', (e)=>{
+  const v = Number(e.target.value);
+  autoFinalizeMs = v;
+  // set threshold roughly as 40% of auto or keep 220 for veteran?
+  // We'll keep dot/dash threshold proportional but not less than 120 ms
+  dotDashThreshold = Math.max(120, Math.round(v * 0.35));
+  updateUI();
+});
+
+// sound toggle
+soundToggle.addEventListener('click', ()=>{
+  audioEnabled = !audioEnabled;
+  if(!audioEnabled) stopTone();
+  updateUI();
+});
+
+// clear / copy / test
+clearBtn.addEventListener('click', ()=> clearAll());
+copyBtn.addEventListener('click', ()=> copyText());
+testBtn.addEventListener('click', async ()=>{
+  if(!activeMode) { activeMode=true; updateUI(); }
+  // play short(beep) then long
+  startTone(); await wait(120); stopTone(); await wait(160);
+  startTone(); await wait(420); stopTone();
+});
+
+// helper wait
+function wait(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+// flash power briefly
+function flashPower(ms){
+  powerBtn.animate([{boxShadow:'0 0 30px rgba(255,140,0,0.35)'},{boxShadow: activeMode ? '0 12px 36px rgba(255,140,0,0.12)' : '0 6px 18px rgba(0,0,0,0.4)'}], {duration:ms, easing:'ease-out'});
+}
+
+// init UI
+updateUI();
+
+// ensure audio unlock on gesture
+document.addEventListener('click', ()=>{
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+}, {once:true});
+</script>
+</body>
+</html>
